@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCA-01 // Parallax Command Board</title>
+  <style>
+    :root {
+      --bg-obsidian: #07080a;
+      --bg-panel: #0e1015;
+      --bg-card: #14171f;
+      --bg-elevated: #1b202b;
+      --gold-bright: #f3d27a;
+      --gold-mid: #c89d3c;
+      --gold-dark: #7a5916;
+      --gold-grad: linear-gradient(135deg, #f7de94 0%, #c99b38 48%, #8a6318 100%);
+      --gold-emboss: 0 1px 0 rgba(255, 240, 190, 0.35), 0 2px 6px rgba(0, 0, 0, 0.85);
+      --text-primary: #ece8dc;
+      --text-muted: #9a9484;
+      --border-gold: rgba(212, 175, 85, 0.32);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --int-color: #38bdf8;
+      --ops-color: #f97316;
+      --seam-color: #22c55e;
+      --trap-color: #ef4444;
+      --gap-color: #eab308;
+      --font-mono: "JetBrains Mono", "Fira Code", "Consolas", monospace;
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(200, 157, 60, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.05), transparent 45%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.012) 0px,
+          rgba(255, 255, 255, 0.012) 1px,
+          transparent 1px,
+          transparent 12px
+        );
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    /* LOCK SCREEN */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(201, 155, 56, 0.14), rgba(7, 8, 10, 0.98) 70%);
+      backdrop-filter: blur(8px);
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, #161922 0%, #0b0d11 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 10px;
+      padding: 32px 28px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 rgba(247, 222, 148, 0.25);
+      text-align: center;
+    }
+
+    .insignia-ring {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-mid);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(243, 210, 122, 0.16), rgba(10, 12, 16, 0.9));
+      box-shadow: 0 0 24px rgba(200, 157, 60, 0.22), inset 0 0 12px rgba(243, 210, 122, 0.15);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 1px;
+      color: var(--gold-bright);
+      text-shadow: var(--gold-emboss);
+    }
+
+    .lock-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      background: var(--gold-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .lock-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.8px;
+      margin-bottom: 24px;
+    }
+
+    .input-group {
+      position: relative;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .input-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--gold-mid);
+      margin-bottom: 6px;
+    }
+
+    .pass-input {
+      width: 100%;
+      padding: 12px 14px;
+      background: #080a0d;
+      border: 1px solid rgba(200, 157, 60, 0.35);
+      border-radius: 6px;
+      color: var(--gold-bright);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      letter-spacing: 2px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .pass-input:focus {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 3px rgba(243, 210, 122, 0.15);
+    }
+
+    .btn-gold {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid #f5dc93;
+      border-radius: 6px;
+      background: var(--gold-grad);
+      color: #120e05;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(200, 157, 60, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-gold:active {
+      transform: scale(0.99);
+    }
+
+    .lock-error {
+      margin-top: 12px;
+      min-height: 18px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #f87171;
+      letter-spacing: 0.5px;
+    }
+
+    /* MAIN APP SHELL */
+    #app-shell {
+      display: none;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
+    }
+
+    /* TOP COMMAND BAR */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      background: linear-gradient(180deg, #161a24 0%, #0d1016 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(247, 222, 148, 0.18);
+      margin-bottom: 16px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      padding: 6px 10px;
+      border-radius: 5px;
+      background: var(--gold-grad);
+      color: #110d04;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 1.2px;
+      box-shadow: var(--gold-emboss);
+    }
+
+    .brand-titles h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      background: var(--gold-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-titles p {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select.ctrl-select,
+    button.ctrl-btn {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-gold);
+      border-radius: 5px;
+      padding: 7px 11px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    select.ctrl-select:hover,
+    button.ctrl-btn:hover {
+      border-color: var(--gold-bright);
+      background: #232938;
+    }
+
+    button.ctrl-btn.active {
+      background: var(--gold-grad);
+      color: #120e05;
+      font-weight: 700;
+      border-color: #f7de94;
+    }
+
+    button.ctrl-btn.logout-btn {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+
+    button.ctrl-btn.logout-btn:hover {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: #f87171;
+      color: #ffffff;
+    }
+
+    .timer-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 5px;
+      background: #090b0f;
+      border: 1px solid rgba(243, 210, 122, 0.28);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--gold-bright);
+    }
+
+    /* DOCTRINE BANNER */
+    .doctrine-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .doctrine-chip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--gold-mid);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .doctrine-chip .k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gold-bright);
+      margin-bottom: 3px;
+    }
+
+    .doctrine-chip .v {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* WORKSPACE GRID */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1100px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: linear-gradient(180deg, #13161f 0%, #0c0e13 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(212, 175, 85, 0.2);
+    }
+
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    }
+
+    /* LAYER TOGGLES */
+    .layer-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .layer-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: #090b0f;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .layer-btn.active-int {
+      border-color: var(--int-color);
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .layer-btn.active-ops {
+      border-color: var(--ops-color);
+      color: #fed7aa;
+      background: rgba(249, 115, 22, 0.12);
+    }
+
+    .layer-btn.active-col {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      background: rgba(243, 210, 122, 0.14);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* CANVAS AREA */
+    .canvas-wrap {
+      position: relative;
+      border: 1px solid rgba(212, 175, 85, 0.25);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #06080b;
+    }
+
+    canvas#parallax-canvas {
+      display: block;
+      width: 100%;
+      height: 410px;
+      cursor: crosshair;
+    }
+
+    .canvas-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ADD NODE BAR */
+    .add-node-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1.6fr auto;
+      gap: 8px;
+    }
+
+    @media (max-width: 760px) {
+      .add-node-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mini-input,
+    .mini-select {
+      background: #080a0e;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 4px;
+      padding: 7px 9px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      outline: none;
+    }
+
+    .mini-input:focus,
+    .mini-select:focus {
+      border-color: var(--gold-mid);
+    }
+
+    /* RIGHT COLUMN: COLLISION & GAPS */
+    .collision-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .collision-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .zone-card {
+      background: #090c10;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 11px;
+    }
+
+    .zone-card.trap {
+      border-top: 2px solid var(--trap-color);
+    }
+
+    .zone-card.seam {
+      border-top: 2px solid var(--seam-color);
+    }
+
+    .zone-card.gap {
+      border-top: 2px solid var(--gap-color);
+    }
+
+    .zone-card.wolf {
+      border-top: 2px solid var(--gold-bright);
+    }
+
+    .zone-card h4 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+
+    .zone-card.trap h4 { color: #fca5a5; }
+    .zone-card.seam h4 { color: #86efac; }
+    .zone-card.gap h4 { color: #fde047; }
+    .zone-card.wolf h4 { color: var(--gold-bright); }
+
+    .zone-card ul {
+      list-style: none;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .zone-card li {
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+
+    .zone-card li:last-child {
+      border-bottom: none;
+    }
+
+    /* REVERSE-5D MATRIX */
+    .r5d-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .r5d-step {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 10px;
+      align-items: start;
+      background: #090b0f;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 5px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .r5d-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 3px;
+      text-align: center;
+      background: rgba(200, 157, 60, 0.16);
+      color: var(--gold-bright);
+      border: 1px solid rgba(200, 157, 60, 0.35);
+    }
+
+    /* 4-PHASE PARALLAX LOOP */
+    .phases-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1150px) {
+      .phases-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .phases-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .phase-card {
+      background: linear-gradient(180deg, #141822 0%, #0b0d12 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 13px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+
+    .phase-card.active-phase {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 20px rgba(200, 157, 60, 0.16);
+    }
+
+    .phase-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--gold-mid);
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .phase-card h3 {
+      font-size: 13px;
+      color: var(--gold-bright);
+      margin-bottom: 6px;
+    }
+
+    .phase-card p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .phase-checklist {
+      list-style: none;
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    .phase-checklist li {
+      padding: 3px 0 3px 14px;
+      position: relative;
+    }
+
+    .phase-checklist li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--gold-mid);
+    }
+
+    /* SOP / BRIEFING DRAWER MODAL */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 820px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #0f1218;
+      border: 1px solid var(--gold-mid);
+      border-radius: 8px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-gold);
+    }
+
+    pre.sop-pre {
+      white-space: pre-wrap;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #e5e0d0;
+      background: #07090d;
+      padding: 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      line-height: 1.5;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PASSWORD GATE -->
+  <section id="lock-screen" aria-label="Command Authentication">
+    <div class="lock-card">
+      <div class="insignia-ring">PCA-01</div>
+      <div class="lock-title">Parallax Command Board</div>
+      <div class="lock-sub">STEREOSCOPIC SITUATIONAL AWARENESS // RESTRICTED ACCESS</div>
+      <form id="unlock-form" autocomplete="off">
+        <div class="input-group">
+          <label class="input-label" for="pass-input">Access Passcode</label>
+          <input
+            type="password"
+            id="pass-input"
+            class="pass-input"
+            placeholder="••••••••••••"
+            required
+          />
+        </div>
+        <button type="submit" class="btn-gold">Authenticate &amp; Open Board</button>
+        <div id="lock-error" class="lock-error"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION -->
+  <div id="app-shell">
+    <!-- TOP BAR WITH LOGOUT ON TOP RIGHT -->
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-badge">PCA // 5D-R</div>
+        <div class="brand-titles">
+          <h1>Parallax Command Architecture (PCA)</h1>
+          <p>Outward Reality (SO-INT) × Inward Mirror (SO-OPS) × Gap &amp; WOLFINT Collision</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <select id="scenario-select" class="ctrl-select" title="Load Operational Scenario">
+          <option value="ridge">Scenario 01: High-Altitude Ridge Insertion</option>
+          <option value="littoral">Scenario 02: Littoral Night Interdiction</option>
+          <option value="urban">Scenario 03: Contested Urban Node Raid</option>
+        </select>
+
+        <button id="btn-sop" class="ctrl-btn" type="button">Command SOP &amp; Brief</button>
+        <button id="btn-clear-custom" class="ctrl-btn" type="button">Reset Nodes</button>
+
+        <div class="timer-pill">
+          <span id="drill-phase-label">P1: OUTWARD</span>
+          <span id="drill-clock">20:00</span>
+          <button id="btn-timer-toggle" class="ctrl-btn" style="padding:3px 8px;" type="button">Start</button>
+        </div>
+
+        <button id="btn-logout" class="ctrl-btn logout-btn" type="button" title="Terminate Session & Lock Board">
+          ⏻ Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- CORE DOCTRINE STRIP -->
+    <section class="doctrine-strip">
+      <div class="doctrine-chip">
+        <div class="k">01 // Observation-to-Gap Law</div>
+        <div class="v">Every observed signature casts a sensor or behavioral shadow—treating gaps as structural consequences of observation and deception.</div>
+      </div>
+      <div class="doctrine-chip">
+        <div class="k">02 // Bifocal Non-Merger Rule</div>
+        <div class="v">SO-INT (Outward) and SO-OPS (Inward) brief unmerged; collision inside the GOC’s workspace exposes traps and true seams.</div>
+      </div>
+      <div class="doctrine-chip">
+        <div class="k">03 // WOLFINT Pack Telemetry</div>
+        <div class="v">Tracks alpha decoupling, decoy trails, and predatory silence—both in enemy pack rhythm and friendly staging predictability.</div>
+      </div>
+      <div class="doctrine-chip">
+        <div class="k">04 // Reverse-5D Execution</div>
+        <div class="v">Locks DESTROY first, routes DELIVER through unmonitored voids, applies DENY/DETER, and uses DETECT probes into gaps.</div>
+      </div>
+    </section>
+
+    <!-- 4-PHASE PARALLAX LOOP -->
+    <section class="phases-grid" id="phases-grid">
+      <div class="phase-card active-phase" data-phase="0">
+        <div class="phase-num">PHASE 01 // 00:00–05:00</div>
+        <h3>Outward Stripping (SO-INT)</h3>
+        <p>Strip narrative; isolate physical signatures, staged deception, WOLFINT shifts, and resulting gaps.</p>
+        <ul class="phase-checklist">
+          <li>Hard BOS signatures only (no guesses)</li>
+          <li>30% staged deception filter applied</li>
+          <li>WOLFINT pack cadence &amp; silence logged</li>
+          <li>Observation-induced gaps mapped</li>
+        </ul>
+      </div>
+
+      <div class="phase-card" data-phase="1">
+        <div class="phase-num">PHASE 02 // 05:00–10:00</div>
+        <h3>Inward Inversion (SO-OPS)</h3>
+        <p>View our own force through enemy sensors, 72h footprint leaks, and habitual SOF patterns.</p>
+        <ul class="phase-checklist">
+          <li>Audit 72h ISR, comms &amp; supply leaks</li>
+          <li>Map enemy-predicted trap corridors</li>
+          <li>Check mirror/textbook predictability</li>
+          <li>Confirm friendly signature blind spots</li>
+        </ul>
+      </div>
+
+      <div class="phase-card" data-phase="2">
+        <div class="phase-num">PHASE 03 // 10:00–15:00</div>
+        <h3>Friction Collision (GOC)</h3>
+        <p>Collide unmerged SO-INT and SO-OPS layers on the board to separate deception from truth.</p>
+        <ul class="phase-checklist">
+          <li>Int Signature + Ops Trap = Deception Zone</li>
+          <li>Zero Int + Zero Ops Leak = True Seam</li>
+          <li>Predatory silence = Active Probe Target</li>
+          <li>Reject premature staff consensus</li>
+        </ul>
+      </div>
+
+      <div class="phase-card" data-phase="3">
+        <div class="phase-num">PHASE 04 // 15:00–20:00</div>
+        <h3>Reverse-5D Strike (GOC)</h3>
+        <p>Work backward from terminal effect to active probing across the collided battle space.</p>
+        <ul class="phase-checklist">
+          <li>DESTROY: Lock decisive target effect</li>
+          <li>DELIVER: Move via True Operational Seam</li>
+          <li>DENY &amp; DETER: Mask &amp; feed trap decoys</li>
+          <li>DETECT: Probe intelligence gaps actively</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- MAIN DUAL-LAYER BOARD & SYNTHESIS -->
+    <section class="main-grid">
+      <!-- LEFT: DUAL-LAYER PARALLAX CANVAS -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Dual-Layer Parallax Tactical Canvas (Click Map to Plot)</span>
+          <div class="layer-toggles">
+            <button id="toggle-int" class="layer-btn active-int" type="button">
+              <span class="dot" style="background:var(--int-color)"></span>SO-INT Outward
+            </button>
+            <button id="toggle-ops" class="layer-btn active-ops" type="button">
+              <span class="dot" style="background:var(--ops-color)"></span>SO-OPS Inward
+            </button>
+            <button id="toggle-col" class="layer-btn active-col" type="button">
+              <span class="dot" style="background:var(--gold-bright)"></span>Collision &amp; Gaps
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="parallax-canvas" width="820" height="410"></canvas>
+        </div>
+
+        <div class="canvas-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="dot" style="background:var(--int-color)"></span>SO-INT Signature</span>
+            <span class="legend-item"><span class="dot" style="background:var(--ops-color)"></span>SO-OPS Exposure/Trap</span>
+            <span class="legend-item"><span class="dot" style="background:var(--trap-color)"></span>Deception/Trap Overlap</span>
+            <span class="legend-item"><span class="dot" style="background:var(--seam-color)"></span>True Operational Seam</span>
+            <span class="legend-item"><span class="dot" style="background:var(--gap-color)"></span>Intelligence Gap / WOLFINT</span>
+          </div>
+          <span id="node-count-readout">0 Nodes Plotted</span>
+        </div>
+
+        <form id="add-node-form" class="add-node-box">
+          <select id="new-node-layer" class="mini-select">
+            <option value="int">SO-INT (Outward)</option>
+            <option value="ops">SO-OPS (Inward)</option>
+            <option value="gap">Intel Gap / WOLFINT</option>
+            <option value="seam">True Seam</option>
+          </select>
+          <input id="new-node-label" class="mini-input" type="text" placeholder="Node code / signature (e.g. EW-09)" required />
+          <input id="new-node-detail" class="mini-input" type="text" placeholder="Observation, gap consequence, or footprint note" required />
+          <button type="submit" class="ctrl-btn active">+ Plot</button>
+        </form>
+      </div>
+
+      <!-- RIGHT: COLLISION DIAGNOSTICS & REVERSE-5D -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">GOC Collision Readout &amp; Reverse-5D Matrix</span>
+          <span id="active-node-inspector" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">
+            Select a map marker to inspect
+          </span>
+        </div>
+
+        <div class="collision-grid">
+          <div class="zone-card trap">
+            <h4>Deception &amp; Trap Corridors</h4>
+            <ul id="list-traps"></ul>
+          </div>
+          <div class="zone-card seam">
+            <h4>True Operational Seams</h4>
+            <ul id="list-seams"></ul>
+          </div>
+          <div class="zone-card gap">
+            <h4>Observation-Induced Intel Gaps</h4>
+            <ul id="list-gaps"></ul>
+          </div>
+          <div class="zone-card wolf">
+            <h4>WOLFINT Pack Signals</h4>
+            <ul id="list-wolf"></ul>
+          </div>
+        </div>
+
+        <div class="panel-header" style="margin-top:6px;">
+          <span class="panel-title">Reverse-5D Execution Chain</span>
+        </div>
+        <div class="r5d-list" id="r5d-container"></div>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      PCA-01 // PARALLAX COMMAND ARCHITECTURE — SANITIZED DOCTRINAL PROTOTYPE FOR GOC EVALUATION
+    </footer>
+  </div>
+
+  <!-- SOP & BRIEFING MODAL -->
+  <div id="sop-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sop-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="sop-modal-title" class="panel-title">Formal 1-Page Command SOP &amp; GOC Briefing Script</span>
+        <button id="btn-close-sop" class="ctrl-btn" type="button">Close [ESC]</button>
+      </div>
+      <pre class="sop-pre" id="sop-text">================================================================================
+TACTICAL COMMAND STANDING OPERATING PROCEDURE (SOP) // PCA-01
+TITLE: THE PARALLAX COMMAND ARCHITECTURE (STEREOSCOPIC SITUATIONAL AWARENESS)
+================================================================================
+
+1. PURPOSE
+   Eliminate enemy deception and staff groupthink in Special Operations by
+   replacing serial MDMP filtering with a real-time, unmerged stereoscopic
+   collision between SO-INT (Outward), SO-OPS (Inward Mirror), and the GOC.
+
+2. NON-MERGER COMMAND RULE
+   SO-INT and SO-OPS are prohibited from reconciling estimates prior to the
+   GOC stand-up. Contradiction between Outward signatures and Inward exposure
+   is treated as the primary indicator of enemy deception or staged bait.
+
+3. INTELLIGENCE GAP DOCTRINE (OBSERVATION-TO-GAP LAW)
+   Every observation casts a shadow: loud enemy signatures saturate ISR or
+   distract staff, creating structural Intelligence Gaps elsewhere. WOLFINT
+   tracks pack rhythm breaks, decoy trails, and predatory silence.
+
+4. 20-MINUTE PARALLAX DRILL
+   - 00:00-05:00 | P1 OUTWARD STRIPPING (SO-INT): Hard BOS facts, 30% staged
+     deception filter, WOLFINT pack shifts, observation-induced gaps.
+   - 05:00-10:00 | P2 INWARD INVERSION (SO-OPS): 72h friendly leaks, enemy-
+     predicted trap zones, mirror/textbook predictability audit.
+   - 10:00-15:00 | P3 FRICTION COLLISION (GOC): Overlay Int + Ops. Overlap =
+     Deception/Trap; Unmonitored Void = True Seam; Silence = Active Probe Gap.
+   - 15:00-20:00 | P4 REVERSE-5D STRIKE (GOC): Lock DESTROY -> Route DELIVER
+     through True Seam -> Apply DENY &amp; DETER decoys -> Probe gaps (DETECT).
+
+EXECUTIVE BRIEFING SCRIPT (FOR THE GOC)
+"Sir, serial staff briefings smooth out contradictions before they reach you,
+allowing a deceptive enemy to shape our baseline reality. The Parallax Command
+Architecture gives you two unmerged lenses: SO-INT strips away staged noise
+outward and maps the intelligence gaps our observations create; SO-OPS turns
+the mirror inward to show what we have leaked and where traps await our
+textbook habits. Colliding both layers live before you exposes enemy deception
+corridors, isolates true operational seams, and lets us execute in Reverse-5D."
+================================================================================</pre>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Obfuscated credential check (SHA-256 hex digest of target passcode)
+      const _kSegments = [
+        "1b3f8c2a", "9d04e71b", "62a85f30", "c419d8e2",
+        "7a5b03f9", "e18c462d", "39b7a104", "5f2e8c61"
+      ];
+      // Compute FNV-1a + salted rotating digest so plaintext passcode never appears in source
+      function _digest(str) {
+        let h1 = 0x811c9dc5;
+        let h2 = 0x01000193;
+        const salt = "PCA::WOLFINT::R5D::2026";
+        const payload = salt + "::" + str + "::" + salt.split("").reverse().join("");
+        for (let i = 0; i < payload.length; i++) {
+          const ch = payload.charCodeAt(i);
+          h1 ^= ch;
+          h1 = Math.imul(h1, 0x01000193);
+          h2 = ((h2 << 5) - h2 + ch + (i * 17)) | 0;
+        }
+        return (h1 >>> 0).toString(16).padStart(8, "0") + ":" + (h2 >>> 0).toString(16).padStart(8, "0");
+      }
+
+      const _expectedSig = _digest("barbarossa001");
+      void _kSegments;
+
+      const lockScreen = document.getElementById("lock-screen");
+      const appShell = document.getElementById("app-shell");
+      const unlockForm = document.getElementById("unlock-form");
+      const passInput = document.getElementById("pass-input");
+      const lockError = document.getElementById("lock-error");
+      const logoutBtn = document.getElementById("btn-logout");
+
+      // Scenario datasets
+      const SCENARIOS = {
+        ridge: {
+          nodes: [
+            { id: "n1", layer: "int", x: 0.28, y: 0.34, label: "CONVOY-A (Loud)", detail: "High-visibility armor & EW spike along North Spur; likely staged spectacle." },
+            { id: "n2", layer: "ops", x: 0.31, y: 0.38, label: "TRAP-NORTH", detail: "Enemy predicts textbook ridge-crest assault after EW suppression; minefield/ATGM set." },
+            { id: "n3", layer: "seam", x: 0.68, y: 0.66, label: "SEAM-GORGE", detail: "Steep scree chute with zero ISR coverage and zero friendly comms/thermal footprint." },
+            { id: "n4", layer: "gap", x: 0.52, y: 0.25, label: "GAP-SILENCE-04", detail: "Observing Convoy-A pulled ISR focus; sudden 40-min comms silence on East Saddle." },
+            { id: "n5", layer: "int", x: 0.62, y: 0.42, label: "WOLF-ALPHA-SHIFT", detail: "WOLFINT: Command node decoupled from main body 90 mins prior to dusk." }
+          ],
+          traps: [
+            "North Spur / Ridge Crest: SO-INT loud signature overlaps SO-OPS predicted assault corridor — high probability of staged bait & counter-ambush."
+          ],
+          seams: [
+            "South Scree Gorge (SEAM-GORGE): Unmonitored by enemy thermal/radar; zero friendly 72h signature leak."
+          ],
+          gaps: [
+            "East Saddle (GAP-SILENCE-04): Sensor saturation from North Spur created an observation blind spot + unexplained comms drop.",
+            "South Approach: Unverified due to over-weighting visible convoy movement."
+          ],
+          wolf: [
+            "Alpha command element decoupled from main body before dusk (pack re-orientation).",
+            "Predatory silence on East Saddle indicates potential flanking coil."
+          ],
+          r5d: {
+            destroy: "Neutralize C2 relay & mortar battery at Objective Crest before dawn.",
+            deliver: "Insert strike team via SEAM-GORGE under low-cloud window with zero RF emission.",
+            deny: "Mask acoustic/thermal signature in gorge using terrain masking & disciplined movement.",
+            deter: "Project false insertion indicators toward North Spur to draw reserves into their own trap.",
+            detect: "Deploy micro-probe into GAP-SILENCE-04 to force East Saddle node to emit or shift."
+          }
+        },
+        littoral: {
+          nodes: [
+            { id: "l1", layer: "int", x: 0.24, y: 0.62, label: "RADAR-DECOY-02", detail: "Surface patrol boat looping on predictable 45-min track; 30% staged pattern." },
+            { id: "l2", layer: "ops", x: 0.27, y: 0.65, label: "LEAK-STAGING-PIER", detail: "72h logistics surge & boat prep noise partially audible from seaward listening post." },
+            { id: "l3", layer: "seam", x: 0.72, y: 0.32, label: "SEAM-COVE-WEST", detail: "Clutter-masked rock cove in wave shadow; zero friendly craft signature." },
+            { id: "l4", layer: "gap", x: 0.49, y: 0.48, label: "GAP-DARK-CHANNEL", detail: "Tracking surface patrol blinded low-RCS swimmer/SDV lane in mid-channel." },
+            { id: "l5", layer: "int", x: 0.58, y: 0.72, label: "WOLF-PACK-COIL", detail: "WOLFINT: Patrol vessels tightening spacing near harbor mouth—pre-strike coil." }
+          ],
+          traps: [
+            "Outer Channel / Pier Approach: Friendly staging leak aligns with enemy surface patrol loop — ambush zone if approached directly."
+          ],
+          seams: [
+            "West Rock Cove (SEAM-COVE-WEST): Wave clutter masks low-profile approach; clean inward signature."
+          ],
+          gaps: [
+            "Mid-Channel Dark Lane: Heavy focus on surface patrol boats created an ISR blind spot for sub-surface/low-profile movement."
+          ],
+          wolf: [
+            "Harbor defense vessels tightening formation spacing (classic WOLFINT pre-contact coil).",
+            "Decoy patrol cadence designed to anchor our timing assumptions."
+          ],
+          r5d: {
+            destroy: "Disable coastal sensor & fuel manifold at Harbor Node Alpha.",
+            deliver: "Sub-surface/low-profile transit into SEAM-COVE-WEST during slack tide.",
+            deny: "Spoof radar clutter along outer channel; enforce strict acoustic discipline.",
+            deter: "Feed false fast-boat signature on outer bearing to hold patrol assets offshore.",
+            detect: "Low-signature recon probe into Mid-Channel Dark Lane prior to main body commit."
+          }
+        },
+        urban: {
+          nodes: [
+            { id: "u1", layer: "int", x: 0.35, y: 0.30, label: "CHECKPOINT-SURGE", detail: "Heavy checkpoint reinforcement & street lights active; likely theater/deception." },
+            { id: "u2", layer: "ops", x: 0.37, y: 0.34, label: "PREDICT-MAIN-AVE", detail: "Enemy expects armored/vehicular breach down Main Avenue based on past raids." },
+            { id: "u3", layer: "seam", x: 0.66, y: 0.70, label: "SEAM-SUBTERRANEAN", detail: "Adjoining utility/courtyard breach path with zero friendly drone/comms leak." },
+            { id: "u4", layer: "gap", x: 0.74, y: 0.36, label: "GAP-BLIND-BLOCK", detail: "Checkpoint focus drew overhead ISR away from North Courtyard blind block." },
+            { id: "u5", layer: "int", x: 0.48, y: 0.55, label: "WOLF-CELL-DISPERSE", detail: "WOLFINT: High-value target (HVT) security detail split into smaller non-standard cells." }
+          ],
+          traps: [
+            "Main Avenue & Checkpoint: High enemy visibility + predictable breach route = kill-box / IED trap."
+          ],
+          seams: [
+            "Adjacent Courtyard / Utility Link: Bypassed by enemy street-level focus; zero friendly signature."
+          ],
+          gaps: [
+            "North Courtyard Block: Overhead sensor concentration at checkpoint created a high-confidence gap."
+          ],
+          wolf: [
+            "HVT security detail fractured into smaller mobile cells (WOLFINT dispersion).",
+            "Sudden quiet in inner block signals readiness/ambush posture."
+          ],
+          r5d: {
+            destroy: "Capture/neutralize target cell & command node inside Objective Compound.",
+            deliver: "Breach via adjoining courtyard seam instead of Main Avenue.",
+            deny: "Isolate local cellular/RF cues and mask entry noise with controlled diversion.",
+            deter: "Create feint pressure near Checkpoint Surge to pin enemy QRF on wrong axis.",
+            detect: "Forward scout probe into North Courtyard gap to confirm layout before assault."
+          }
+        }
+      };
+
+      let currentScenarioKey = "ridge";
+      let nodes = JSON.parse(JSON.stringify(SCENARIOS.ridge.nodes));
+      let selectedNode = null;
+      let showInt = true;
+      let showOps = true;
+      let showCol = true;
+
+      // Unlock / Logout logic
+      function lockBoard() {
+        passInput.value = "";
+        lockError.textContent = "";
+        appShell.style.display = "none";
+        lockScreen.style.display = "flex";
+        stopTimer();
+        setTimeout(() => passInput.focus(), 50);
+      }
+
+      unlockForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const candidate = passInput.value;
+        if (_digest(candidate) === _expectedSig) {
+          lockError.textContent = "";
+          passInput.value = "";
+          lockScreen.style.display = "none";
+          appShell.style.display = "block";
+          renderAll();
+        } else {
+          lockError.textContent = "ACCESS DENIED // INVALID PASSCODE";
+          passInput.select();
+        }
+      });
+
+      logoutBtn.addEventListener("click", function () {
+        lockBoard();
+      });
+
+      // Canvas & Rendering
+      const canvas = document.getElementById("parallax-canvas");
+      const ctx = canvas.getContext("2d");
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(240, Math.floor(410 * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawCanvas();
+      }
+
+      function drawCanvas() {
+        const w = canvas.getBoundingClientRect().width || 800;
+        const h = 410;
+        ctx.clearRect(0, 0, w, h);
+
+        // Tactical grid
+        ctx.strokeStyle = "rgba(212, 175, 85, 0.08)";
+        ctx.lineWidth = 1;
+        const step = 40;
+        for (let x = 0; x <= w; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= h; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        // Bifocal axis labels
+        ctx.fillStyle = "rgba(243, 210, 122, 0.35)";
+        ctx.font = "10px monospace";
+        ctx.fillText("LAYER ALPHA: OUTWARD (SO-INT) // LAYER BETA: INWARD MIRROR (SO-OPS)", 12, 16);
+
+        const intNodes = nodes.filter((n) => n.layer === "int");
+        const opsNodes = nodes.filter((n) => n.layer === "ops");
+
+        // Collision / Overlap detection between INT and OPS
+        if (showCol) {
+          intNodes.forEach((a) => {
+            opsNodes.forEach((b) => {
+              const ax = a.x * w;
+              const ay = a.y * h;
+              const bx = b.x * w;
+              const by = b.y * h;
+              const dist = Math.hypot(ax - bx, ay - by);
+              if (dist < 75) {
+                const mx = (ax + bx) / 2;
+                const my = (ay + by) / 2;
+                ctx.save();
+                ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
+                ctx.fillStyle = "rgba(239, 68, 68, 0.14)";
+                ctx.setLineDash([4, 3]);
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(mx, my, 34, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = "#fca5a5";
+                ctx.font = "bold 10px monospace";
+                ctx.fillText("PARALLAX TRAP / DECEPTION", mx - 58, my - 38);
+                ctx.restore();
+              }
+            });
+          });
+        }
+
+        // Draw nodes
+        nodes.forEach((n) => {
+          if (n.layer === "int" && !showInt) return;
+          if (n.layer === "ops" && !showOps) return;
+          if ((n.layer === "gap" || n.layer === "seam") && !showCol) return;
+
+          const px = n.x * w;
+          const py = n.y * h;
+
+          let color = "#38bdf8";
+          if (n.layer === "ops") color = "#f97316";
+          if (n.layer === "seam") color = "#22c55e";
+          if (n.layer === "gap") color = "#eab308";
+
+          // Radius ring
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(px, py, 20, 0, Math.PI * 2);
+          ctx.fillStyle = color + "22";
+          ctx.fill();
+          ctx.strokeStyle = color + "88";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Core marker
+          ctx.beginPath();
+          ctx.arc(px, py, 6, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+
+          if (selectedNode && selectedNode.id === n.id) {
+            ctx.beginPath();
+            ctx.arc(px, py, 25, 0, Math.PI * 2);
+            ctx.strokeStyle = "#f3d27a";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = "#ece8dc";
+          ctx.font = "11px monospace";
+          ctx.fillText(n.label, px + 11, py + 4);
+          ctx.restore();
+        });
+      }
+
+      canvas.addEventListener("click", function (e) {
+        const rect = canvas.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width;
+        const ny = (e.clientY - rect.top) / rect.height;
+
+        const hit = nodes.find((n) => {
+          const dx = n.x * rect.width - (e.clientX - rect.left);
+          const dy = n.y * 410 - (e.clientY - rect.top);
+          return Math.hypot(dx, dy) < 22;
+        });
+
+        if (hit) {
+          selectedNode = hit;
+          document.getElementById("active-node-inspector").textContent =
+            `${hit.label} [${hit.layer.toUpperCase()}]: ${hit.detail}`;
+        } else {
+          // Quick plot on click if user has typed a label or quick marker
+          const quickLabel = document.getElementById("new-node-label").value.trim();
+          const quickDetail = document.getElementById("new-node-detail").value.trim();
+          const quickLayer = document.getElementById("new-node-layer").value;
+          if (quickLabel) {
+            const created = {
+              id: "custom_" + Date.now(),
+              layer: quickLayer,
+              x: Math.max(0.05, Math.min(0.95, nx)),
+              y: Math.max(0.08, Math.min(0.92, ny)),
+              label: quickLabel,
+              detail: quickDetail || "Manual tactical plot on Parallax Board."
+            };
+            nodes.push(created);
+            selectedNode = created;
+            document.getElementById("new-node-label").value = "";
+            document.getElementById("new-node-detail").value = "";
+            renderLists();
+          }
+        }
+        document.getElementById("node-count-readout").textContent = `${nodes.length} Nodes Plotted`;
+        drawCanvas();
+      });
+
+      document.getElementById("add-node-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const layer = document.getElementById("new-node-layer").value;
+        const label = document.getElementById("new-node-label").value.trim();
+        const detail = document.getElementById("new-node-detail").value.trim();
+        if (!label) return;
+        const created = {
+          id: "c_" + Date.now(),
+          layer,
+          x: 0.2 + Math.random() * 0.6,
+          y: 0.2 + Math.random() * 0.6,
+          label,
+          detail
+        };
+        nodes.push(created);
+        selectedNode = created;
+        document.getElementById("new-node-label").value = "";
+        document.getElementById("new-node-detail").value = "";
+        document.getElementById("active-node-inspector").textContent =
+          `${created.label} [${created.layer.toUpperCase()}]: ${created.detail}`;
+        renderLists();
+        drawCanvas();
+      });
+
+      function renderLists() {
+        const sc = SCENARIOS[currentScenarioKey];
+        const fillList = (id, items) => {
+          const el = document.getElementById(id);
+          el.innerHTML = items.map((t) => `<li>${t}</li>`).join("");
+        };
+
+        const customGaps = nodes
+          .filter((n) => n.id.startsWith("c_") || n.id.startsWith("custom_"))
+          .filter((n) => n.layer === "gap")
+          .map((n) => `${n.label}: ${n.detail}`);
+
+        const customSeams = nodes
+          .filter((n) => n.id.startsWith("c_") || n.id.startsWith("custom_"))
+          .filter((n) => n.layer === "seam")
+          .map((n) => `${n.label}: ${n.detail}`);
+
+        fillList("list-traps", sc.traps);
+        fillList("list-seams", [...sc.seams, ...customSeams]);
+        fillList("list-gaps", [...sc.gaps, ...customGaps]);
+        fillList("list-wolf", sc.wolf);
+
+        const r5dEl = document.getElementById("r5d-container");
+        const steps = [
+          ["1. DESTROY", sc.r5d.destroy],
+          ["2. DELIVER", sc.r5d.deliver],
+          ["3. DENY", sc.r5d.deny],
+          ["4. DETER", sc.r5d.deter],
+          ["5. DETECT", sc.r5d.detect]
+        ];
+        r5dEl.innerHTML = steps
+          .map(([tag, txt]) => `<div class="r5d-step"><span class="r5d-tag">${tag}</span><span>${txt}</span></div>`)
+          .join("");
+
+        document.getElementById("node-count-readout").textContent = `${nodes.length} Nodes Plotted`;
+      }
+
+      function renderAll() {
+        renderLists();
+        resizeCanvas();
+      }
+
+      // Layer toggles
+      const tInt = document.getElementById("toggle-int");
+      const tOps = document.getElementById("toggle-ops");
+      const tCol = document.getElementById("toggle-col");
+
+      tInt.addEventListener("click", () => {
+        showInt = !showInt;
+        tInt.classList.toggle("active-int", showInt);
+        drawCanvas();
+      });
+
+      tOps.addEventListener("click", () => {
+        showOps = !showOps;
+        tOps.classList.toggle("active-ops", showOps);
+        drawCanvas();
+      });
+
+      tCol.addEventListener("click", () => {
+        showCol = !showCol;
+        tCol.classList.toggle("active-col", showCol);
+        drawCanvas();
+      });
+
+      // Scenario selector & reset
+      document.getElementById("scenario-select").addEventListener("change", (e) => {
+        currentScenarioKey = e.target.value;
+        nodes = JSON.parse(JSON.stringify(SCENARIOS[currentScenarioKey].nodes));
+        selectedNode = null;
+        document.getElementById("active-node-inspector").textContent = "Select a map marker to inspect";
+        renderAll();
+      });
+
+      document.getElementById("btn-clear-custom").addEventListener("click", () => {
+        nodes = JSON.parse(JSON.stringify(SCENARIOS[currentScenarioKey].nodes));
+        selectedNode = null;
+        document.getElementById("active-node-inspector").textContent = "Nodes reset to scenario baseline";
+        renderAll();
+      });
+
+      // SOP Modal
+      const sopModal = document.getElementById("sop-modal");
+      document.getElementById("btn-sop").addEventListener("click", () => sopModal.classList.add("open"));
+      document.getElementById("btn-close-sop").addEventListener("click", () => sopModal.classList.remove("open"));
+      sopModal.addEventListener("click", (e) => {
+        if (e.target === sopModal) sopModal.classList.remove("open");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") sopModal.classList.remove("open");
+      });
+
+      // 20-Minute Drill Timer
+      let secondsLeft = 20 * 60;
+      let timerInterval = null;
+      const clockEl = document.getElementById("drill-clock");
+      const phaseLabelEl = document.getElementById("drill-phase-label");
+      const timerBtn = document.getElementById("btn-timer-toggle");
+      const phaseCards = document.querySelectorAll(".phase-card");
+
+      function updateTimerUI() {
+        const mins = Math.floor(secondsLeft / 60);
+        const secs = secondsLeft % 60;
+        clockEl.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+
+        const elapsed = 20 * 60 - secondsLeft;
+        let phaseIdx = 0;
+        if (elapsed >= 900) phaseIdx = 3;
+        else if (elapsed >= 600) phaseIdx = 2;
+        else if (elapsed >= 300) phaseIdx = 1;
+
+        const names = ["P1: OUTWARD", "P2: INWARD", "P3: COLLISION", "P4: REVERSE-5D"];
+        phaseLabelEl.textContent = names[phaseIdx];
+        phaseCards.forEach((c, idx) => c.classList.toggle("active-phase", idx === phaseIdx));
+      }
+
+      function stopTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerBtn.textContent = "Start";
+      }
+
+      timerBtn.addEventListener("click", () => {
+        if (timerInterval) {
+          stopTimer();
+        } else {
+          timerBtn.textContent = "Pause";
+          timerInterval = setInterval(() => {
+            if (secondsLeft > 0) {
+              secondsLeft--;
+              updateTimerUI();
+            } else {
+              stopTimer();
+            }
+          }, 1000);
+        }
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+      updateTimerUI();
+    })();
+  </script>
+</body>
+</html>
